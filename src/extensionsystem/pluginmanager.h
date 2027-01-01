@@ -160,6 +160,13 @@ signals:
     void initializationDone();
     void testsFinished(int failedTests);
 
+    void pluginAboutToInitialize(PluginSpec *spec);
+    void pluginInitialized(PluginSpec *spec);
+    void pluginAboutToInitializeExtensions(PluginSpec *spec);
+    void pluginExtensionsInitialized(PluginSpec *spec);
+    void pluginAboutToDelayedInitialize(PluginSpec *spec);
+    void pluginDelayedInitialized(PluginSpec *spec);
+
 public slots:
     void remoteArguments(const QString &serializedArguments, QObject *socket);
     void shutdown();

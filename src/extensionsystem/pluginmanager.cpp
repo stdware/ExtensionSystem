@@ -228,6 +228,55 @@ enum { debugLeaks = 0 };
 */
 
 /*!
+    \fn void PluginManager::pluginAboutToInitialize(PluginSpec *spec)
+    Signals that \a spec is about to execute IPlugin::initialize().
+
+    \sa pluginInitialized()
+*/
+
+/*!
+    \fn void PluginManager::pluginInitialized(PluginSpec *spec)
+    Signals that IPlugin::initialize() has returned for \a spec.
+    The result is available from PluginSpec::state() and PluginSpec::hasError().
+    The signal is emitted also if initialization failed.
+
+    \sa pluginAboutToInitialize()
+*/
+
+/*!
+    \fn void PluginManager::pluginAboutToInitializeExtensions(PluginSpec *spec)
+    Signals that \a spec is about to execute IPlugin::extensionsInitialized().
+
+    \sa pluginExtensionsInitialized()
+*/
+
+/*!
+    \fn void PluginManager::pluginExtensionsInitialized(PluginSpec *spec)
+    Signals that IPlugin::extensionsInitialized() has returned for \a spec.
+    The result is available from PluginSpec::state() and PluginSpec::hasError().
+    The signal is emitted also if initialization failed.
+
+    \sa pluginAboutToInitializeExtensions()
+*/
+
+/*!
+    \fn void PluginManager::pluginAboutToDelayedInitialize(PluginSpec *spec)
+    Signals that \a spec is about to execute IPlugin::delayedInitialize().
+
+    \sa pluginDelayedInitialized()
+*/
+
+/*!
+    \fn void PluginManager::pluginDelayedInitialized(PluginSpec *spec)
+    Signals that IPlugin::delayedInitialize() has returned for \a spec.
+    The signal is emitted for every call. The return value of the function requests a delay
+    before the next plugin is processed and does not indicate success.
+    PluginSpec::hasError() reports whether the call failed.
+
+    \sa pluginAboutToDelayedInitialize()
+*/
+
+/*!
     \fn T *PluginManager::getObject()
 
     Retrieves the object of a given type from the object pool.
@@ -784,9 +833,11 @@ PluginSpecPrivate *PluginManagerPrivate::privateSpec(PluginSpec *spec) {
 void PluginManagerPrivate::nextDelayedInitialize() {
     while (!delayedInitializeQueue.isEmpty()) {
         PluginSpec *spec = delayedInitializeQueue.takeFirst();
+        emit q->pluginAboutToDelayedInitialize(spec);
         profilingReport(">delayedInitialize", spec);
         bool delay = spec->d->delayedInitialize();
         profilingReport("<delayedInitialize", spec);
+        emit q->pluginDelayedInitialized(spec);
         if (delay)
             break; // do next delayedInitialize after a delay
     }
@@ -1283,9 +1334,11 @@ void PluginManagerPrivate::loadPlugin(PluginSpec *spec, PluginSpec::State destSt
 
     switch (destState) {
         case PluginSpec::Running:
+            emit q->pluginAboutToInitializeExtensions(spec);
             profilingReport(">initializeExtensions", spec);
             spec->d->initializeExtensions();
             profilingReport("<initializeExtensions", spec);
+            emit q->pluginExtensionsInitialized(spec);
             return;
         case PluginSpec::Deleted:
             profilingReport(">delete", spec);
@@ -1319,9 +1372,11 @@ void PluginManagerPrivate::loadPlugin(PluginSpec *spec, PluginSpec::State destSt
             profilingReport("<loadLibrary", spec);
             break;
         case PluginSpec::Initialized:
+            emit q->pluginAboutToInitialize(spec);
             profilingReport(">initializePlugin", spec);
             spec->d->initializePlugin();
             profilingReport("<initializePlugin", spec);
+            emit q->pluginInitialized(spec);
             break;
         case PluginSpec::Stopped:
             profilingReport(">stop", spec);
